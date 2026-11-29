@@ -68,9 +68,9 @@ language as an object of formal study.
 | [[*11-18 WED (Lab 5)][11-18]] | Lab 5                                    |                                          | ✓ |
 | [[*11-19 THU (Lecture)][11-19]] | Unification & Principal Types (Workshop) | FP out, A9 due                           | ✓ |
 |-------+------------------------------------------+------------------------------------------+---|
-| [[*11-24 TUE (Lecture)][11-24]] | Polymorphism & Hindley-Milner (Part 2)   |                                          |   |
-| 11-25 | *No Lab*                                 | Thanksgiving Recess                      |   |
-| 11-26 | *No Lecture*                             | Thanksgiving Recess                      |   |
+| [[*11-24 TUE (Lecture)][11-24]] | Polymorphism & Hindley-Milner (Part 2)   |                                          | ✓ |
+| 11-25 | *No Lab*                                 | Thanksgiving Recess                      | ✓ |
+| 11-26 | *No Lecture*                             | Thanksgiving Recess                      | ✓ |
 |-------+------------------------------------------+------------------------------------------+---|
 | [[*12-01 TUE (Lecture)][12-01]] | Specialization                           |                                          |   |
 | [[*12-02 WED (Quiz 5)][12-02]] | Quiz 5                                   |                                          |   |
