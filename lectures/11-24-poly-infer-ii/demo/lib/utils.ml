@@ -5,6 +5,7 @@ type ty =
   | TFun of ty * ty
   | TPar of string
 
+(* ∀ α ... ∀ β . τ *)
 type ty_scheme = string list * ty
 
 type expr =
