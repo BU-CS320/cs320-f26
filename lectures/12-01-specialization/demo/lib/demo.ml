@@ -1,5 +1,7 @@
 include Utils
 
+let ( let* ) = Result.bind
+
 let parse (s : string) : prog option =
   match Parser.prog Lexer.read (Lexing.from_string s) with
   | e -> Some e
@@ -10,48 +12,6 @@ type ctxt = ty_scheme M.t
 
 (* τ₁  ≐ τ₂ *)
 type constr = ty * ty
-
-(* A LITTLE ASIDE ON BIND and let* *)
-
-let bind
-      (ra : ('a, 'e) result)
-      (f : 'a -> ('b, 'e) result)
-    : ('b, 'e) result =
-  match ra with
-  | Ok a -> f a (* keep going *)
-  | Error e -> Error e (* propagate error *)
-
-let ( let* ) = bind
-
-(*
-  let* x = some_result in
-  let* y = some_other_result in
-  g x y
-
-  bind some_result (fun x ->
-  bind some_other_result (fun y ->
-  g x y))
-
-  match some_result with
-  | Ok a -> (fun x -> ...) a
-  | Error e -> Error e
-
-  match some_result with
-  | Ok x -> ...
-  | Error e -> Error e
-
-  match some_result with
-  | Ok x -> let* y = some_other_result in g x y
-  | Error e -> Error e
-
-  match some_result with
-  | Ok x -> (
-    match some_other_result with
-    | Ok y -> g x y
-    | Error e -> Error e
-  )
-  | Error e -> Error e
- *)
 
 let fresh =
   let counter = ref 0 in
