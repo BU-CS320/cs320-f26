@@ -33,44 +33,6 @@ let instantiate (xs, t) =
     t
     xs
 
-(* Γ ⊢ e : τ ⊣ 𝒞 *)
-let rec type_of (ctxt : ctxt) (e : expr) : (ty * constr list, string) result =
-  match e with
-  | Num _ -> Ok (TInt, [])
-  | Bool _ -> Ok (TBool, [])
-  | Add (e1, e2) ->
-     let* t1, cs1 = type_of ctxt e1 in
-     let* t2, cs2 = type_of ctxt e2 in
-     Ok (TInt, [(t1, TInt); (t2, TInt)] @ cs1 @ cs2)
-  | Eq (e1, e2) ->
-     let* t1, cs1 = type_of ctxt e1 in
-     let* t2, cs2 = type_of ctxt e2 in
-     Ok (TBool, [(t1, TInt); (t2, TInt)] @ cs1 @ cs2)
-  | If (e1, e2, e3) ->
-     let* t1, cs1 = type_of ctxt e1 in
-     let* t2, cs2 = type_of ctxt e2 in
-     let* t3, cs3 = type_of ctxt e3 in
-     Ok (t3, [(t1, TBool); (t2, t3)] @ cs1 @ cs2 @ cs3)
-  | Let (x, e1, e2) ->
-     let* t1, cs1 = type_of ctxt e1 in
-     let* t2, cs2 = type_of (M.add x ([], t1) ctxt) e2 in
-     Ok (t2, cs1 @ cs2)
-  | Fun (x, e) ->
-     let a = fresh () in
-     let* t, cs = type_of (M.add x ([], a) ctxt) e in
-     Ok (TFun (a, t), cs)
-  | App (e1, e2) ->
-     let* t1, cs1 = type_of ctxt e1 in
-     let* t2, cs2 = type_of ctxt e2 in
-     let a = fresh () in
-     Ok (a, (t1, TFun (t2, a)) :: cs1 @ cs2)
-  | Var x ->
-     match M.find_opt x ctxt with
-     | Some ty_s -> Ok (instantiate ty_s, [])
-     | None -> Error "unknown variable"
-
-type sol = (string * ty) list
-
 let rec nub = function
   | [] -> []
   | x :: xs -> x :: nub (List.filter ((<>) x) xs)
@@ -82,44 +44,83 @@ let fv t =
   | TPar a -> [a]
   in nub (go t)
 
-let unify (cs : constr list) : (sol, string) result =
-  let rec go acc cs =
-    match cs with
-    | [] -> Ok acc
-    | (t1, t2) :: cs when t1 = t2 -> go acc cs
-    | (TFun (s1, t1), TFun (s2, t2)) :: cs ->
-       go acc ((s1, s2) :: (t1, t2) :: cs)
-    | (TPar a, t) :: cs | (t, TPar a) :: cs ->
+module Unifier = struct
+  type t = (string * ty) list
+
+  let apply (sol : t) (ty : ty) : ty =
+    List.fold_right
+      (fun (x, t) acc -> ty_subst t x acc)
+      sol
+      ty
+
+  let principal (sol : t) (ty : ty) : (ty_scheme, string) result =
+    let ty = apply sol ty in
+    Ok (fv ty, ty)
+
+  let rec unify (t1 : ty) (t2 : ty) (sol : t) : (t, string) result =
+    let t1 = apply sol t1 in
+    let t2 = apply sol t2 in
+    match t1, t2 with
+    | _ when t1 = t2 -> Ok sol
+    | TFun (s1, t1), TFun (s2, t2) ->
+       let* sol = unify s1 s2 sol in
+       let* sol = unify t1 t2 sol in
+       Ok sol
+    | TPar a, t | t, TPar a ->
        if List.mem a (fv t)
        then Error "circular type"
-       else
-         go
-           ((a, t) :: acc)     (* adding a ↦ t to solution *)
-           (List.map           (* subbing t for a in remaining eqs *)
-              (fun (t1, t2) ->
-                ty_subst t a t1, ty_subst t a t2)
-              cs)
-    | _ -> Error "type mismatch"
-  in
-  go [] cs
+       else Ok ((a, t) :: sol)
+      | _ -> Error "type mismatch"
+end
 
-let apply (sol : sol) (ty : ty) : ty =
-  List.fold_right
-    (fun (x, t) acc -> ty_subst t x acc)
-    sol
-    ty
-
-let principal (cs : constr list) (ty : ty) : (ty_scheme, string) result =
-  let* sol = unify cs in
-  let ty = apply sol ty in
-  Ok (fv ty, ty)
+(* Γ ⊢ e : τ ⊣ 𝒞 *)
+let rec type_of (ctxt : ctxt) (e : expr) (sol : Unifier.t) : (ty * Unifier.t, string) result =
+  match e with
+  | Num _ -> Ok (TInt, sol)
+  | Bool _ -> Ok (TBool, sol)
+  | Add (e1, e2) ->
+     let* t1, sol = type_of ctxt e1 sol in
+     let* sol = Unifier.unify TInt t1 sol in
+     let* t2, sol = type_of ctxt e2 sol in
+     let* sol = Unifier.unify TInt t2 sol in
+     Ok (TInt, sol)
+  | Eq (e1, e2) ->
+     let* t1, sol = type_of ctxt e1 sol in
+     let* sol = Unifier.unify TInt t1 sol in
+     let* t2, sol = type_of ctxt e2 sol in
+     let* sol = Unifier.unify TInt t2 sol in
+     Ok (TBool, sol)
+  | If (e1, e2, e3) ->
+     let* t1, sol = type_of ctxt e1 sol in
+     let* sol = Unifier.unify TBool t1 sol in
+     let* t2, sol = type_of ctxt e2 sol in
+     let* t3, sol = type_of ctxt e3 sol in
+     let* sol = Unifier.unify t2 t3 sol in
+     Ok (t3, sol)
+  | Let (x, e1, e2) ->
+     let* t1, sol = type_of ctxt e1 sol in
+     type_of (M.add x ([], t1) ctxt) e2 sol
+  | Fun (x, e) ->
+     let a = fresh () in
+     let* t, sol = type_of (M.add x ([], a) ctxt) e sol in
+     Ok (TFun (a, t), sol)
+  | App (e1, e2) ->
+     let* t1, sol = type_of ctxt e1 sol in
+     let* t2, sol = type_of ctxt e2 sol in
+     let a = fresh () in
+     let* sol = Unifier.unify (TFun (t2, a)) t1 sol in
+     Ok (a, sol)
+  | Var x ->
+     match M.find_opt x ctxt with
+     | Some ty_s -> Ok (instantiate ty_s, [])
+     | None -> Error "unknown variable"
 
 let rec type_of_prog ctxt p =
   match p with
   | [] -> Ok ctxt
   | (x, e) :: p ->
-     let* ty, cs = type_of ctxt e in
-     let* p_ty = principal cs ty in
+     let* ty, sol = type_of ctxt e [] in
+     let* p_ty = Unifier.principal sol ty in
      type_of_prog (M.add x p_ty ctxt) p
 
 let rec eval (env : env) (e : expr) : value =
