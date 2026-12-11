@@ -15,11 +15,11 @@ we've done before.
 + Previous assignments
 + Lecture notes (I've written quite a few new basic practice problems this semester)
 * Previous Exams
-+ [[file:final-exam-s26.pdf][Spring 2026]]
-+ [[file:final-exam-f25.pdf][Fall 2025]]
-+ [[file:final-exam-s25.pdf][Spring 2025]]
-+ [[file:practice-final-exam-s25.pdf][Spring 2025 (Practice Exam)]]
-+ [[file:final-exam-f24.pdf][Fall 2024]]
++ [[file:final-exam-s26.pdf][Spring 2026]] [[file:final-exam-s26-sol.pdf][solutions]]
++ [[file:final-exam-f25.pdf][Fall 2025]] [[file:final-exam-f25-sol.pdf][solutions]]
++ [[file:final-exam-s25.pdf][Spring 2025]] [[file:final-exam-s25-sol.pdf][solutions]]
++ [[file:practice-final-exam-s25.pdf][Spring 2025 (Practice Exam)]] [[file:practice-final-exam-s25-sol.pdf][solutions]]
++ [[file:final-exam-f24.pdf][Fall 2024]] [[file:final-exam-f24-sol.pdf][solutions]]
 * You should be able to...
 + +design and implement a good and novel programming language+ (yes,
   but not during the exam)
